@@ -1,11 +1,11 @@
 /*
- * Hello everybody, it is the first program in hoihoi language.
- * We start to init a new variable and put the string
- * And we print it. 
+ * Hello everybody, this is the first program in the hoihoi language.
+ * We start by initializing a new variable with a string,
+ * and then we print it. 
  */
 
-var = "hello world";                            // We init a variable
+var = "hello world";                            // We initialize a variable
 
-print(var);                                     // We can see your helloworld
-print("Bonjour le monde!!");                    // We can simply put the string
-print("I love using", "hoihoi", "language");
+print(var);                                     // We can see your hello world
+print("Bonjour le monde!!");                    // We can simply pass the string directly
+print("I love using the", "hoihoi", "language");

@@ -31,13 +31,13 @@ bool ClusterTerminal::equals(const ObjectPtr &other) const {
 bool ClusterTerminal::equals_inside(const ObjectPtr &other) const {
     if(this == other.get()) return true;
 
-    ClusterTerminal* tother = dynamic_cast<ClusterTerminal*>(other.get());
+    ClusterTerminal* other_terminal = dynamic_cast<ClusterTerminal*>(other.get());
 
-    if(!tother || (tother->value.index() != value.index())) return false;
+    if(!other_terminal || (other_terminal->value.index() != value.index())) return false;
     if(holds_alternative<StringPtr>(value))
-        return *std::get<StringPtr>(value) == *std::get<StringPtr>(tother->value);
+        return *std::get<StringPtr>(value) == *std::get<StringPtr>(other_terminal->value);
 
-    return value == tother->value;
+    return value == other_terminal->value;
 }
 
 string ClusterTerminal::to_string() const {
@@ -90,12 +90,12 @@ bool Cluster::equals(const ObjectPtr &other) const {
 bool Cluster::equals_inside(const ObjectPtr &other) const {
     if(this == other.get()) return true;
 
-    Cluster* cother = dynamic_cast<Cluster*>(other.get());
+    Cluster* other_cluster = dynamic_cast<Cluster*>(other.get());
 
-    if(!cother || (values.size() != cother->values.size())) return false;
+    if(!other_cluster || (values.size() != other_cluster->values.size())) return false;
 
-    for(const ObjectPtr& o: cother->values) {
-        if(this->count(o) != cother->count(o))
+    for(const ObjectPtr& o: other_cluster->values) {
+        if(this->count(o) != other_cluster->count(o))
             return false;
     }
 
@@ -140,27 +140,27 @@ string Cluster::to_string_fast() const {
     return res + "}";
 }
 
-string Cluster::to_format(size_t deep, size_t ident) const {
+string Cluster::to_format(size_t depth, size_t indent) const {
     if(empty()) return "{}";
  
     string res = (get_signed() == HOI_TERNARY_LOW)? "-{\n": "{\n";
 
-    vector<ObjectPtr> dejavu;
+    vector<ObjectPtr> seen;
 
     for(const ObjectPtr& o: values) {
-        auto it = find_if(dejavu.begin(), dejavu.end(), [o](const ObjectPtr& of) { return o->equals(of); });
+        auto it = find_if(seen.begin(), seen.end(), [o](const ObjectPtr& of) { return o->equals(of); });
 
-        if(it == dejavu.end()) {
-            dejavu.push_back(o);
-            res += print_ident(ident + 2UL) + std::to_string(this->count(o)) + " of ";
-            if(deep > 1)
-                res += o->to_format(deep - 1UL, ident + 2UL) + "\n";
+        if(it == seen.end()) {
+            seen.push_back(o);
+            res += print_indent(indent + 2UL) + std::to_string(this->count(o)) + " of ";
+            if(depth > 1)
+                res += o->to_format(depth - 1UL, indent + 2UL) + "\n";
             else
                 res += o->to_string() + "\n";
         }
     }
 
-    return res + print_ident(ident) + "}";
+    return res + print_indent(indent) + "}";
 }
 
 int64_t Cluster::count(const ObjectPtr& value) const {
@@ -258,7 +258,7 @@ void Value::push(Value value) {
         cluster->push(value.obj);
     } else if(cluster && cluster->empty()) {
         this->obj = value.obj;
-    } else { // it is a clusterTerminal
+    } else { // it is a ClusterTerminal
         shared_ptr<Cluster> c = make_shared<Cluster>();
         c->push(this->obj);
         c->push(value.obj);
@@ -269,7 +269,7 @@ void Value::push(Value value) {
 Value Value::pop() {
     if(auto cluster = dynamic_cast<Cluster*>(this->obj.get())) {
         return Value(cluster->pop());
-    } else { // it is a clusterTerminal
+    } else { // it is a ClusterTerminal
         ObjectPtr res = this->obj;
         this->obj = make_shared<Cluster>();
         return Value(res);

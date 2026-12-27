@@ -1,9 +1,9 @@
 # hoihoi
-> A language programming to using cluster without number logic
+> A programming language that uses clusters instead of number logic
 
 # Installation
 
-You need have cmake
+You need to have CMake
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

@@ -15,12 +15,12 @@ namespace hoihoi {
 
     class ASTPrinter {
         private:
-            static std::string to_string_node(const ASTNode& expr, size_t ident = 0UL);
+            static std::string to_string_node(const ASTNode& expr, size_t indent = 0UL);
         public:
-            static std::string to_string(const std::vector<std::unique_ptr<ASTNode>>& programAST, size_t ident = 0UL) {
+            static std::string to_string(const std::vector<std::unique_ptr<ASTNode>>& programAST, size_t indent = 0UL) {
                 std::string res;
                 for(size_t i=0UL; i<programAST.size(); i++) {
-                    res += ASTPrinter::to_string_node(*programAST[i].get(), ident);
+                    res += ASTPrinter::to_string_node(*programAST[i].get(), indent);
                     if(i < programAST.size() - 1UL) res += "\n";
                 }
                 return res;
@@ -103,13 +103,13 @@ namespace hoihoi {
 
     struct ASTIf final: public ASTNode {
         std::unique_ptr<ASTNode> condition;
-        std::vector<std::unique_ptr<ASTNode>> then_branche;
-        std::vector<std::unique_ptr<ASTNode>> else_branche;
+        std::vector<std::unique_ptr<ASTNode>> then_branch;
+        std::vector<std::unique_ptr<ASTNode>> else_branch;
 
-        ASTIf(std::unique_ptr<ASTNode> condition, std::vector<std::unique_ptr<ASTNode>> then_branche)
-            : condition(std::move(condition)), then_branche(std::move(then_branche)) {}
-        ASTIf(std::unique_ptr<ASTNode> condition, std::vector<std::unique_ptr<ASTNode>> then_branche, std::vector<std::unique_ptr<ASTNode>> else_branche)
-            : condition(std::move(condition)), then_branche(std::move(then_branche)), else_branche(std::move(else_branche)) {}
+        ASTIf(std::unique_ptr<ASTNode> condition, std::vector<std::unique_ptr<ASTNode>> then_branch)
+            : condition(std::move(condition)), then_branch(std::move(then_branch)) {}
+        ASTIf(std::unique_ptr<ASTNode> condition, std::vector<std::unique_ptr<ASTNode>> then_branch, std::vector<std::unique_ptr<ASTNode>> else_branch)
+            : condition(std::move(condition)), then_branch(std::move(then_branch)), else_branch(std::move(else_branch)) {}
         ~ASTIf() override = default;
     };
 

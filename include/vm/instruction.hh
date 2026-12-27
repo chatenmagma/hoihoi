@@ -64,10 +64,10 @@ namespace hoihoi {
 
     struct Instruction {
         Opcode opcode;
-        int32_t operande;
+        int32_t operand;
 
-        Instruction(Opcode opcode, int32_t operande = 0UL)
-            : opcode(opcode), operande(operande) {}
+        Instruction(Opcode opcode, int32_t operand = 0UL)
+            : opcode(opcode), operand(operand) {}
         ~Instruction() = default;
 
         std::string to_string() const {
@@ -76,52 +76,52 @@ namespace hoihoi {
                     return "NOPE";
 
                 case Opcode::UNAROP:
-                    return "UNAROP " + std::to_string(operande);
+                    return "UNAROP " + std::to_string(operand);
                 case Opcode::BINAROP:
-                    return "BINAROP " + std::to_string(operande);
+                    return "BINAROP " + std::to_string(operand);
                 
                 case Opcode::JMP_ABS:
-                    return "JMP_ABS " + std::to_string(operande);
+                    return "JMP_ABS " + std::to_string(operand);
                 case Opcode::JMP_IF_HIGH:
-                    return "JMP_IF_HIGH " + std::to_string(operande);
+                    return "JMP_IF_HIGH " + std::to_string(operand);
 
                 case Opcode::GLOBAL_LOAD:
-                    return "GLOBAL_LOAD " + std::to_string(operande);
+                    return "GLOBAL_LOAD " + std::to_string(operand);
                 case Opcode::GLOBAL_STORE:
-                    return "GLOBAL_STORE " + std::to_string(operande);
+                    return "GLOBAL_STORE " + std::to_string(operand);
                 case Opcode::LOCAL_LOAD:
-                    return "LOCAL_LOAD " + std::to_string(operande);
+                    return "LOCAL_LOAD " + std::to_string(operand);
                 case Opcode::LOCAL_STORE:
-                    return "LOCAL_STORE " + std::to_string(operande);
+                    return "LOCAL_STORE " + std::to_string(operand);
                 
                 case Opcode::CONST_LOAD:
-                    return "CONST_LOAD " + std::to_string(operande);
+                    return "CONST_LOAD " + std::to_string(operand);
                 case Opcode::CONST_LOAD_NUM:
-                    return "CONST_LOAD_NUM " + std::to_string(operande);
+                    return "CONST_LOAD_NUM " + std::to_string(operand);
                 case Opcode::CONST_TERNARY:
-                    return "CONST_TERNARY " + std::to_string(operande);
+                    return "CONST_TERNARY " + std::to_string(operand);
                 case Opcode::CONST_NUM_LOW:
-                    return "CONST_NUM_LOW " + std::to_string(operande);
+                    return "CONST_NUM_LOW " + std::to_string(operand);
                 case Opcode::CONST_NUM_HIGH:
-                    return "CONST_NUM_HIGH " + std::to_string(operande);
+                    return "CONST_NUM_HIGH " + std::to_string(operand);
                 case Opcode::CONST_INT_LOW:
-                    return "CONST_INT_LOW " + std::to_string(operande);
+                    return "CONST_INT_LOW " + std::to_string(operand);
                 case Opcode::CONST_INT_HIGH:
-                    return "CONST_INT_HIGH " + std::to_string(operande);
+                    return "CONST_INT_HIGH " + std::to_string(operand);
 
                 case Opcode::CLUSTER_BUILD:
-                    return "CLUSTER_BUILD " + std::to_string(operande);
+                    return "CLUSTER_BUILD " + std::to_string(operand);
 
                 case Opcode::CALL:
-                    return "CALL " + std::to_string(operande);
+                    return "CALL " + std::to_string(operand);
                 case Opcode::RETURN:
                     return "RETURN";
 
                 case Opcode::HALT:
-                    return "HALT " + std::to_string(operande);
+                    return "HALT " + std::to_string(operand);
             }
 
-            return "UNKNOWN " + std::to_string(operande);
+            return "UNKNOWN " + std::to_string(operand);
         }
     };
 }

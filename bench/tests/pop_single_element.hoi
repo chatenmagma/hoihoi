@@ -1,0 +1,4 @@
+a = seq(1);
+while a begin
+    print(pop a);
+end

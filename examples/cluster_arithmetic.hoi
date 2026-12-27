@@ -1,22 +1,22 @@
 /*
- * Hello everybody, you will learn how to manipulate cluster.
- * You have to remember that all are inside a cluster.
+ * Hello everybody, you will learn how to manipulate clusters.
+ * You have to remember that everything is inside a cluster.
  */
 
  a = 1;
  b = {1};
 
 if a == b then
-    print("yes, a and b are equals and equivalent");
+    print("yes, a and b are equal and equivalent");
 else
-    print("yeah... you cheat it, or you find a bug");
+    print("yeah... either you cheated, or you found a bug");
 end
 
 c = {1, 2, 3};
 d = {3, 2, 1};
 
 if c == d then
-    print("yep, it is same, because the cluster are randomly put the other cluster");
+    print("yep, they are the same, because the order inside a cluster does not matter");
 else
     print("hmmm, you cheated");
 end

@@ -5,7 +5,7 @@ find = {};
 print(value);
 
 while value != find begin
-    find = num(input("Give me the number:"));
+    find = num(input("Give me a number:"));
 end
 
-print("Yeah, it is finish");
+print("Yeah, you are done");

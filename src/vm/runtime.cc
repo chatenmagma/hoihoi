@@ -75,12 +75,12 @@ void Runtime::init_main_function() {
         if(args.size() == 1UL) {
             auto ter = args[0].get_terminal();
 
-            if(!ter) throw underflow_error("Cannot format into number");
+            if(!ter) throw underflow_error("Cannot convert to a number");
 
             return Value(std::stod(ter->get<string>()));
         }
 
-        throw underflow_error("You must have one argument");
+        throw underflow_error("Expected one argument");
     });
 
     this->globals["seq"] = Value::make_builtin([](vector<Value> args) -> Value {

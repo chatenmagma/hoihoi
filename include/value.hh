@@ -41,7 +41,7 @@ namespace hoihoi {
 
             virtual std::string to_string() const = 0;
             virtual std::string to_string_fast() const = 0;
-            virtual std::string to_format(size_t deep = 1UL, size_t ident = 0UL) const = 0;
+            virtual std::string to_format(size_t depth = 1UL, size_t indent = 0UL) const = 0;
             inline bool empty() const { return 0UL == size(); }
 
             virtual void opposite() = 0;
@@ -147,7 +147,7 @@ namespace hoihoi {
             }
             std::string to_string() const override;
             std::string to_string_fast() const override { return this->to_string(); }
-            std::string to_format(size_t, size_t ident) const override { return this->to_string(); }
+            std::string to_format(size_t, size_t indent) const override { return this->to_string(); }
 
             bool is_terminal() const override { return true; }
     };
@@ -171,9 +171,9 @@ namespace hoihoi {
             bool equals(const ObjectPtr& other) const override;
             bool equals_inside(const ObjectPtr& other) const override;
             /**
-             * @brief Give the count inside the cluster
-             * @param value the value find
-             * @return int64_t give the count of the value seach, if the value is oppiste the int64_t is negative.
+             * @brief Count the occurrences of a value inside the cluster
+             * @param value the value to look for
+             * @return int64_t the number of occurrences of the value; it is negative if the cluster holds its opposite.
              */
             int64_t count(const ObjectPtr& value) const;
 
@@ -193,7 +193,7 @@ namespace hoihoi {
             ObjectPtr clone() const override;
             std::string to_string() const override;
             std::string to_string_fast() const override;
-            std::string to_format(size_t deep, size_t ident) const override;
+            std::string to_format(size_t depth, size_t indent) const override;
 
             const std::vector<ObjectPtr>& get_values() const { return values; }
     };
@@ -252,7 +252,7 @@ namespace hoihoi {
             inline size_t hash() const { return obj->hash(); }
             inline std::string to_string() const { return obj->to_string(); }
             inline std::string to_string_fast() const { return obj->to_string_fast(); }
-            inline std::string to_format(size_t deep = 1UL) const { return obj->to_format(deep); }
+            inline std::string to_format(size_t depth = 1UL) const { return obj->to_format(depth); }
 
             inline Value clone() const { return Value(obj->clone()); }
             inline void opposite() { obj->opposite(); }

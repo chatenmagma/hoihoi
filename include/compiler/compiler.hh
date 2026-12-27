@@ -25,7 +25,7 @@ namespace hoihoi {
             size_t compile_expr(const ASTNode& node);
 
             size_t compile_cluster(const ASTCluster& node, bool root = true);
-            size_t compile_litteral(const ASTTerminal& node);
+            size_t compile_literal(const ASTTerminal& node);
             size_t compile_if(const ASTIf& node);
             size_t compile_while(const ASTWhile& node);
 

@@ -58,16 +58,16 @@ status_t Module::execute(const FunctionPtr& code) {
             case Opcode::NOPE:break;
 
             case Opcode::UNAROP:
-                switch(static_cast<Unarop>(inst.operande)) {
+                switch(static_cast<Unarop>(inst.operand)) {
                     case Unarop::POP:
                         push(pop().pop());
                     break;
                     default:
-                        unarop(static_cast<Unarop>(inst.operande), pop().clone()); 
+                        unarop(static_cast<Unarop>(inst.operand), pop().clone()); 
                 }
             break;
             case Opcode::BINAROP:
-                switch(static_cast<Binarop>(inst.operande)) {
+                switch(static_cast<Binarop>(inst.operand)) {
                     case Binarop::EQ:
                         if(pop().equals(pop()))
                             push(Value(HOI_TERNARY_HIGH));
@@ -81,37 +81,37 @@ status_t Module::execute(const FunctionPtr& code) {
                             push(Value(HOI_TERNARY_LOW));                            
                     break;
                     default: 
-                        binarop(static_cast<Binarop>(inst.operande), pop().clone(), pop()); break;
+                        binarop(static_cast<Binarop>(inst.operand), pop().clone(), pop()); break;
                 }
             break;
 
-            case Opcode::JMP_ABS: f.pc += inst.operande; break;
-            case Opcode::JMP_IF_HIGH: if(pop().is_high()) f.pc += inst.operande; break;
+            case Opcode::JMP_ABS: f.pc += inst.operand; break;
+            case Opcode::JMP_IF_HIGH: if(pop().is_high()) f.pc += inst.operand; break;
 
             case Opcode::GLOBAL_LOAD:
                 try {
-                    push( get_global(f.code->co_names[inst.operande]));
+                    push( get_global(f.code->co_names[inst.operand]));
                 } catch(exception& e) {
-                    cerr << "Error from module " + name + ": unknown global name `" + f.code->co_names[inst.operande] + "`" << endl;
+                    cerr << "Error from module " + name + ": unknown global name `" + f.code->co_names[inst.operand] + "`" << endl;
                     return HOI_ERR;
                 }
             break;
             case Opcode::GLOBAL_STORE:
-                globals[f.code->co_names[inst.operande]] = pop();
+                globals[f.code->co_names[inst.operand]] = pop();
             break;
             case Opcode::LOCAL_LOAD:
-                push(f.locals[inst.operande]);
+                push(f.locals[inst.operand]);
             break;
             case Opcode::LOCAL_STORE:
-                f.locals[inst.operande] = pop();
+                f.locals[inst.operand] = pop();
             break;
 
-            case Opcode::CONST_LOAD: push(f.code->co_const[inst.operande]); break;
-            case Opcode::CONST_LOAD_NUM: push(Module::runtime.get_number_from_idx(static_cast<size_t>(inst.operande))); break;
+            case Opcode::CONST_LOAD: push(f.code->co_const[inst.operand]); break;
+            case Opcode::CONST_LOAD_NUM: push(Module::runtime.get_number_from_idx(static_cast<size_t>(inst.operand))); break;
             case Opcode::CONST_NUM_LOW: {
                 Instruction& nInst = f.code->code[f.pc + 1UL];
 
-                uint64_t bits = (static_cast<uint64_t>(nInst.operande) << 32) | static_cast<uint32_t>(inst.operande);
+                uint64_t bits = (static_cast<uint64_t>(nInst.operand) << 32) | static_cast<uint32_t>(inst.operand);
                 num_t d;
                 memcpy(&d, &bits, sizeof(d));
                 push(Value(d));
@@ -119,13 +119,13 @@ status_t Module::execute(const FunctionPtr& code) {
                 f.pc += 1UL;
             } break;
             case Opcode::CONST_NUM_HIGH:
-                cerr << "Error instruction CONST_NUM_HIGH" << endl;
+                cerr << "Unexpected instruction CONST_NUM_HIGH" << endl;
                 return HOI_ERR;
             break;
             case Opcode::CONST_INT_LOW: {
                 Instruction& nInst = f.code->code[f.pc + 1UL];
                 uint64_t bits = ((Opcode::CONST_INT_HIGH == nInst.opcode)?
-                    (static_cast<uint64_t>(nInst.operande) << 32): 0UL) | static_cast<uint32_t>(inst.operande);
+                    (static_cast<uint64_t>(nInst.operand) << 32): 0UL) | static_cast<uint32_t>(inst.operand);
 
                 if(Opcode::CONST_INT_HIGH == nInst.opcode)
                     f.pc += 1UL;
@@ -133,14 +133,14 @@ status_t Module::execute(const FunctionPtr& code) {
                 push(Value(int_t{static_cast<int_t>(bits)}));
             } break;
             case Opcode::CONST_INT_HIGH:
-                cerr << "Error instruction CONST_INT_HIGH" << endl;
+                cerr << "Unexpected instruction CONST_INT_HIGH" << endl;
                 return HOI_ERR;
             break;
 
             case Opcode::CLUSTER_BUILD: {
                 Value tmp = Value();
                 
-                for(size_t i=0UL; i<inst.operande; i++) {
+                for(size_t i=0UL; i<inst.operand; i++) {
                     tmp.push(pop());
                 }
 
@@ -153,7 +153,7 @@ status_t Module::execute(const FunctionPtr& code) {
             case Opcode::CALL: {
                 vector<Value> args;
 
-                for(int32_t i=0UL; i < inst.operande; i++)
+                for(int32_t i=0UL; i < inst.operand; i++)
                     args.push_back(pop());
 
                 auto term = pop().get_terminal();
@@ -168,14 +168,14 @@ status_t Module::execute(const FunctionPtr& code) {
                         return HOI_ERR;
                     }
                 } catch(exception& e) {
-                    cerr << "Error from module " + name + ": The value is not a function " << endl;
+                    cerr << "Error from module " + name + ": The value is not a function" << endl;
                     return HOI_ERR;
                 }
 
                 
             } break;
 
-            case Opcode::HALT: return static_cast<status_t>(inst.operande);
+            case Opcode::HALT: return static_cast<status_t>(inst.operand);
         }
 
         f.pc += 1UL;

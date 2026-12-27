@@ -48,7 +48,7 @@ namespace hoihoi {
             inline Frame& current() noexcept { return callstack.back(); }
             inline Frame& call(FunctionPtr code) {
                 if(callstack.size() >= max_callstack) 
-                    throw std::overflow_error("Stack overflow, you are limit by " + std::to_string(max_callstack) + " calls");
+                    throw std::overflow_error("Stack overflow: you are limited to " + std::to_string(max_callstack) + " calls");
                 return callstack.emplace_back(code); }
             inline Frame& callback() { callstack.pop_back(); return callstack.back(); }
 
