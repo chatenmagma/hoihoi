@@ -14,6 +14,15 @@ using namespace hoihoi;
 Runtime Module::runtime = Runtime();
 
 status_t Module::execute(const std::string& source_code) {
+    FunctionPtr code;
+
+    try {
+        code = Compiler::compile(source_code);
+    } catch(const exception& e) {
+        cerr << "Error from module `" + name + "`: " << e.what() << endl;
+        return HOI_ERR;
+    }
+
     return execute(Compiler::compile(source_code));
 }
 
@@ -150,7 +159,14 @@ status_t Module::execute(const FunctionPtr& code) {
                 auto term = pop().get_terminal();
 
                 try {
-                    push(term->get<Builtin>()(args));
+                    const auto& f = term->get<Builtin>();
+
+                    try {
+                        push(f(args));
+                    } catch(const exception& e) {
+                        cerr << "Error from module " + name + ": The value is not a function\n" << e.what() << endl;
+                        return HOI_ERR;
+                    }
                 } catch(exception& e) {
                     cerr << "Error from module " + name + ": The value is not a function " << endl;
                     return HOI_ERR;

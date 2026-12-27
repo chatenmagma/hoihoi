@@ -3,6 +3,7 @@
 #include "value.hh"
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
 #include <vector>
 
 using namespace hoihoi;
@@ -58,6 +59,28 @@ void Runtime::init_main_function() {
         cout << endl;
 
         return Value();
+    });
+    
+    this->globals["input"] = Value::make_builtin([](vector<Value> args) -> Value {
+        if(args.size() == 1UL)
+            cout << args[0].to_string() << endl;
+        std::string c_in;
+
+        cin >> c_in;
+
+        return Value(c_in);
+    });
+
+    this->globals["num"] =  Value::make_builtin([](vector<Value> args) -> Value {
+        if(args.size() == 1UL) {
+            auto ter = args[0].get_terminal();
+
+            if(!ter) throw underflow_error("Cannot format into number");
+
+            return Value(std::stod(ter->get<string>()));
+        }
+
+        throw underflow_error("You must have one argument");
     });
 
     this->globals["seq"] = Value::make_builtin([](vector<Value> args) -> Value {

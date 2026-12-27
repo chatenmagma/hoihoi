@@ -17,6 +17,10 @@ namespace hoihoi {
  
         using yyFlexLexer::yylex;
         int yylex(Parser::semantic_type* yylval);
+
+        // Lines of the last two tokens read, for error messages
+        int token_line = 1;
+        int previous_line = 1;
     };
  
 }

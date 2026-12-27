@@ -1,4 +1,5 @@
 %{
+#include <algorithm>
 #include <string>
 #include <cstdio>
 
@@ -14,10 +15,19 @@
 %option noyywrap
 %option nodefault
 %option never-interactive
+%option yylineno
 
 %%
 
 [ \t\r\n]+    ;
+"//".*        ;
+"/*"([^*]|\*+[^*/])*\*+"/"          ;
+"/*"([^*]|\*+[^*/])*\** {
+    const std::string text(yytext, yyleng);
+    const int start = lineno() - static_cast<int>(std::count(text.begin(), text.end(), '\n'));
+    std::fprintf(stderr, "Syntax error at line %d: unterminated comment\n", start);
+    return hoihoi::Parser::token::YYerror;
+}
 
 "("     { return hoihoi::Parser::token::LPAREN; }
 ")"     { return hoihoi::Parser::token::RPAREN; }
@@ -85,7 +95,10 @@
 }
 
 . {
-    std::fprintf(stderr, "Unexpected character: %s\n", yytext);
+    if (yytext[0] == '"' || yytext[0] == '\'')
+        std::fprintf(stderr, "Syntax error at line %d: unterminated string\n", lineno());
+    else
+        std::fprintf(stderr, "Syntax error at line %d: unexpected character '%s'\n", lineno(), yytext);
     return hoihoi::Parser::token::YYerror;
 }
 

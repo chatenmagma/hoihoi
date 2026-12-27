@@ -1,0 +1,11 @@
+value = pop seq(100);
+
+find = {};
+
+print(value);
+
+while value != find begin
+    find = num(input("Give me the number:"));
+end
+
+print("Yeah, it is finish");

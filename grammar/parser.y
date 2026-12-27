@@ -5,7 +5,6 @@
 %define api.namespace {hoihoi}
 %define api.parser.class {Parser}
 %define api.value.type variant
-%define parse.trace
 %define parse.error detailed
 
 %code requires {
@@ -18,7 +17,12 @@
     #include <cstdio>
 
     static int yylex(hoihoi::Parser::semantic_type* yylval, hoihoi::Lexer& lexer) {
-        return lexer.yylex(yylval);
+        const int token = lexer.yylex(yylval);
+
+        lexer.previous_line = lexer.token_line;
+        if (token != 0) lexer.token_line = lexer.lineno(); // 0 = end of file
+
+        return token;
     }
 }
 
@@ -28,15 +32,36 @@
     std::vector<std::unique_ptr<hoihoi::ASTNode>>& ast
 }
 
-%token <hoihoi::int_t> INTEGER
-%token <hoihoi::num_t> NUMBER
-%token <std::string> IDENTIFIER STRING
+%token <hoihoi::int_t> INTEGER "integer"
+%token <hoihoi::num_t> NUMBER "number"
+%token <std::string> IDENTIFIER "identifier" STRING "string"
 
-%token SEMICOLON END WHILE IF ELSE THEN TBEGIN
-%token LPAREN RPAREN LBRACE RBRACE COMMA
-%token POP PUSH NOT EQ NE
-%token PLUS MINUS STAR SLASH
-%token ASSIGN ASSIGN_PLUS ASSIGN_MINUS ASSIGN_STAR ASSIGN_SLASH
+%token SEMICOLON "';'"
+%token END "'end'"
+%token WHILE "'while'"
+%token IF "'if'"
+%token ELSE "'else'"
+%token THEN "'then'"
+%token TBEGIN "'begin'"
+%token LPAREN "'('"
+%token RPAREN "')'"
+%token LBRACE "'{'"
+%token RBRACE "'}'"
+%token COMMA "','"
+%token POP "'pop'"
+%token PUSH "'push'"
+%token NOT "'not'"
+%token EQ "'=='"
+%token NE "'!='"
+%token PLUS "'+'"
+%token MINUS "'-'"
+%token STAR "'*'"
+%token SLASH "'/'"
+%token ASSIGN "'='"
+%token ASSIGN_PLUS "'+='"
+%token ASSIGN_MINUS "'-='"
+%token ASSIGN_STAR "'*='"
+%token ASSIGN_SLASH "'/='"
 
 %nterm <std::vector<std::unique_ptr<hoihoi::ASTNode>>> program statements
 %nterm <std::vector<std::unique_ptr<hoihoi::ASTNode>>> args
@@ -294,5 +319,12 @@ kwargs:
 %%
 
 void hoihoi::Parser::error(const std::string& msg) {
-    std::fprintf(stderr, "Parsing error: %s\n", msg.c_str());
+    std::fprintf(stderr, "Syntax error at line %d: %s", lexer.token_line,
+                 msg.compare(0, 14, "syntax error, ") == 0 ? msg.c_str() + 14 : msg.c_str());
+
+    // A missing ';' or 'end' is only noticed on the next token
+    if (lexer.previous_line < lexer.token_line)
+        std::fprintf(stderr, " (check the end of line %d)", lexer.previous_line);
+
+    std::fprintf(stderr, "\n");
 }

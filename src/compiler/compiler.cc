@@ -20,7 +20,6 @@ Compiler::Compiler(const std::string& src) {
  
     Lexer lexer(&input);
     Parser parser(lexer, ast);
-    parser.set_debug_level(1);
  
     if (parser.parse() != 0) {
         ast.clear();
