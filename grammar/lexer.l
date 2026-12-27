@@ -35,6 +35,11 @@
 "*"     { return hoihoi::Parser::token::STAR; }
 "/"     { return hoihoi::Parser::token::SLASH; }
 
+"not"|"NOT"             { return hoihoi::Parser::token::NOT; }
+
+"=="|"equals"|"EQUALS"  { return hoihoi::Parser::token::EQ; }
+"!="                    { return hoihoi::Parser::token::NE; }
+
 ";"     { return hoihoi::Parser::token::SEMICOLON; }
 ","     { return hoihoi::Parser::token::COMMA; }
 
@@ -44,6 +49,9 @@
 "begin"|"BEGIN"   { return hoihoi::Parser::token::TBEGIN; }
 "then"|"THEN"     { return hoihoi::Parser::token::THEN; }
 "while"|"WHILE"   { return hoihoi::Parser::token::WHILE; }
+
+"pop"|"POP"       { return hoihoi::Parser::token::POP; }
+"push"|"PUSH"     { return hoihoi::Parser::token::PUSH; }
 
 \"([^\"\\]|\\.)*\" {
     yylval->emplace<std::string>(yytext + 1, yyleng - 2);

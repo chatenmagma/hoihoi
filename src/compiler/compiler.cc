@@ -20,6 +20,7 @@ Compiler::Compiler(const std::string& src) {
  
     Lexer lexer(&input);
     Parser parser(lexer, ast);
+    parser.set_debug_level(1);
  
     if (parser.parse() != 0) {
         ast.clear();
@@ -80,6 +81,12 @@ size_t Compiler::compile_expr(const ASTNode &node) {
         code.emplace_back(Opcode::CALL, static_cast<int32_t>(call->args.size()));
         return n + 1UL;
     }
+
+    if(auto* if_stmt = dynamic_cast<const ASTIf*>(&node))
+        return compile_if(*if_stmt);
+
+    if(auto* while_stmt = dynamic_cast<const ASTWhile*>(&node))
+        return compile_while(*while_stmt);
     
     static_assert(1, "You missing one AST...");
     return 0UL;
@@ -121,4 +128,54 @@ size_t Compiler::compile_litteral(const ASTTerminal &node) {
             throw runtime_error("Const empty");
         }
     }, node.value);
+}
+
+size_t Compiler::compile_if(const ASTIf &node) {
+    size_t n = compile_expr(*node.condition);
+
+    size_t idx_jmp_else = code.size();
+    code.emplace_back(Opcode::JMP_IF_HIGH);
+
+    size_t sz_else = 1UL;
+
+    for (const auto& o : node.else_branche)
+        sz_else += compile_expr(*o.get());
+
+    size_t idx_jmp_abs = code.size();
+    code.emplace_back(Opcode::JMP_ABS);
+
+    code[idx_jmp_else].operande = sz_else;
+
+    size_t sz_then = 0UL;
+
+    for (const auto& o : node.then_branche)
+        sz_then += compile_expr(*o);
+
+    code[idx_jmp_abs].operande = sz_then;
+
+    return n + sz_else + sz_then + 1;
+}
+
+size_t Compiler::compile_while(const ASTWhile &node) {
+    size_t sz_condi = compile_expr(*node.condition);
+
+    code.emplace_back(Opcode::JMP_IF_HIGH, 1UL);
+
+    size_t idx_jmp_abs = code.size();
+    code.emplace_back(Opcode::JMP_ABS);
+
+    size_t n = 0UL;
+
+    for (const auto& o : node.body)
+        n += compile_expr(*o);
+
+    code.emplace_back(
+        Opcode::JMP_ABS,
+        -static_cast<int32_t>(n) -
+        static_cast<int32_t>(sz_condi) - 3
+    );
+
+    code[idx_jmp_abs].operande = static_cast<int32_t>(n) + 1;
+
+    return sz_condi + n + 3;
 }

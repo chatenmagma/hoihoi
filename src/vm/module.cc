@@ -48,8 +48,33 @@ status_t Module::execute(const FunctionPtr& code) {
         switch(inst.opcode) {
             case Opcode::NOPE:break;
 
-            case Opcode::UNAROP: unarop(static_cast<Unarop>(inst.operande), pop().clone()); break;
-            case Opcode::BINAROP: binarop(static_cast<Binarop>(inst.operande), pop().clone(), pop()); break;
+            case Opcode::UNAROP:
+                switch(static_cast<Unarop>(inst.operande)) {
+                    case Unarop::POP:
+                        push(pop().pop());
+                    break;
+                    default:
+                        unarop(static_cast<Unarop>(inst.operande), pop().clone()); 
+                }
+            break;
+            case Opcode::BINAROP:
+                switch(static_cast<Binarop>(inst.operande)) {
+                    case Binarop::EQ:
+                        if(pop().equals(pop()))
+                            push(Value(HOI_TERNARY_HIGH));
+                        else
+                            push(Value(HOI_TERNARY_LOW));                            
+                    break;
+                    case Binarop::NE:
+                        if(!pop().equals(pop()))
+                            push(Value(HOI_TERNARY_HIGH));
+                        else
+                            push(Value(HOI_TERNARY_LOW));                            
+                    break;
+                    default: 
+                        binarop(static_cast<Binarop>(inst.operande), pop().clone(), pop()); break;
+                }
+            break;
 
             case Opcode::JMP_ABS: f.pc += inst.operande; break;
             case Opcode::JMP_IF_HIGH: if(pop().is_high()) f.pc += inst.operande; break;

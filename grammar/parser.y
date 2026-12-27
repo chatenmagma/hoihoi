@@ -5,6 +5,7 @@
 %define api.namespace {hoihoi}
 %define api.parser.class {Parser}
 %define api.value.type variant
+%define parse.trace
 %define parse.error detailed
 
 %code requires {
@@ -33,6 +34,7 @@
 
 %token SEMICOLON END WHILE IF ELSE THEN TBEGIN
 %token LPAREN RPAREN LBRACE RBRACE COMMA
+%token POP PUSH NOT EQ NE
 %token PLUS MINUS STAR SLASH
 %token ASSIGN ASSIGN_PLUS ASSIGN_MINUS ASSIGN_STAR ASSIGN_SLASH
 
@@ -41,8 +43,10 @@
 %nterm <std::unordered_map<std::string, std::unique_ptr<hoihoi::ASTNode>>> kwargs
 %nterm <std::unique_ptr<hoihoi::ASTNode>> stmt expr cluster call
 
+%left NOT EQ NE
 %left PLUS MINUS
 %left STAR SLASH
+%left POP PUSH
 
 %start program
 
@@ -143,6 +147,22 @@ stmt:
 ;
 
 expr:
+    expr EQ expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::EQ,
+            std::move($1), std::move($3)
+        );
+    }
+    |
+    expr NE expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::NE,
+            std::move($1), std::move($3)
+        );
+    }
+    |
     expr PLUS expr
     {
         $$ = std::make_unique<hoihoi::ASTBinarop>(
@@ -168,6 +188,15 @@ expr:
     {
         $$ = std::make_unique<hoihoi::ASTBinarop>(
             hoihoi::Binarop::DIV,
+            std::move($1), std::move($3)
+        );
+    }
+    | NOT expr  { $$ = std::make_unique<hoihoi::ASTUnarop>(hoihoi::Unarop::NOT, std::move($2)); }
+    | POP expr  { $$ = std::make_unique<hoihoi::ASTUnarop>(hoihoi::Unarop::POP, std::move($2)); }
+    | expr PUSH expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::PUSH,
             std::move($1), std::move($3)
         );
     }

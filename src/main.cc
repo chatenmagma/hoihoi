@@ -10,7 +10,7 @@ string open_file(const char* dir) {
 
     string line;
     while(getline(file, line))
-        src += line;
+        src += line + "\n";
 
     file.close();
     return src;

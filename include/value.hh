@@ -80,8 +80,8 @@ namespace hoihoi {
                 : Object(negative), value(integer) {}
             ClusterTerminal(num_t number, bool negative = false)
                 : Object(negative), value(number) {}
-            ClusterTerminal(ternary_t ternary, bool negative = false)
-                : Object(negative), value(ternary) {}
+            ClusterTerminal(ternary_t ternary)
+                : Object(HOI_TERNARY_LOW == ternary), value(ternary) {}
             ClusterTerminal(std::string str, bool negative = false)
                 : Object(negative), value(std::make_shared<std::string>(str)) {};
             ClusterTerminal(StringPtr str, bool negative = false)
@@ -209,8 +209,8 @@ namespace hoihoi {
                 : obj(std::make_shared<Cluster>(negative)) {}
             Value(std::string str, bool negative = false)
                 : obj(std::make_shared<ClusterTerminal>(str, negative)) {}
-            Value(ternary_t ternary, bool negative = false)
-                : obj(std::make_shared<ClusterTerminal>(ternary, negative)) {}
+            Value(ternary_t ternary)
+                : obj(std::make_shared<ClusterTerminal>(ternary)) {}
             Value(int_t integer, bool negative = false)
                 : obj(std::make_shared<ClusterTerminal>(integer, negative)) {}
             template<typename T,

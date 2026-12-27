@@ -1,4 +1,7 @@
-a = 1;
-b = 2;
+a = seq(50);
 
-print(a + b);
+while a begin
+    print(pop a);
+end
+
+print(a);

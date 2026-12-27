@@ -52,7 +52,8 @@ namespace hoihoi {
                 return callstack.emplace_back(code); }
             inline Frame& callback() { callstack.pop_back(); return callstack.back(); }
 
-            void push(Value value) { stack.push_back(std::move(value)); }
+            void push(const Value& value) { stack.push_back(value); }
+            void push(Value&& value) { stack.push_back(std::move(value)); }
             Value pop() noexcept {
                 Value v = stack.back();
                 stack.pop_back();

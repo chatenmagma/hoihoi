@@ -5,7 +5,10 @@
 
 namespace hoihoi {
     enum class Unarop: uint8_t {
-        OPPOSITE
+        NOT,
+        OPPOSITE,
+
+        POP
     };
 
     enum class Binarop: uint8_t {
@@ -21,6 +24,8 @@ namespace hoihoi {
         LE,
         GT,
         GE,
+
+        PUSH,
     };
 
     enum class Opcode: uint32_t {
