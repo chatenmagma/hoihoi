@@ -1,12 +1,12 @@
 #include "value.hh"
-#include "config.h"
-#include <algorithm>
-#include <cstdint>
-#include <memory>
+#include "utils.hh"
+#include "vm/instruction.hh"
+
+#include <charconv>
 #include <random>
+#include <execution>
+#include <stdexcept>
 #include <string>
-#include <type_traits>
-#include <vector>
 
 using namespace std;
 using namespace hoihoi;
@@ -40,7 +40,6 @@ bool ClusterTerminal::equals_inside(const ObjectPtr &other) const {
     return value == tother->value;
 }
 
-
 string ClusterTerminal::to_string() const {
     return ((get_signed() == HOI_TERNARY_LOW)? "-|": "") + visit([](auto&& v) -> string {
         using T = decay_t<decltype(v)>;
@@ -52,7 +51,18 @@ string ClusterTerminal::to_string() const {
         } else if constexpr (is_same_v<T, int_t>) {
             return std::to_string(v);
         } else if constexpr (is_same_v<T, num_t>) {
-            return std::to_string(v);
+            std::array<char, 64> buffer;
+
+            auto[ptr, ec] = std::to_chars(
+                buffer.data(),
+                buffer.data() + buffer.size(),
+                v,
+                std::chars_format::general
+            );
+            if(ec != errc{})
+                return "NaN";
+
+            return std::string(buffer.data(), ptr);
         }
 
         return "None";
@@ -119,6 +129,40 @@ string Cluster::to_string() const {
     return res + "}";
 }
 
+string Cluster::to_string_fast() const {
+    string res = (get_signed() == HOI_TERNARY_LOW)? "-{": "{";
+
+    for(size_t i=0ul; i<values.size(); i++) {
+        res += values[i]->to_string();
+        if(i < values.size() - 1) res += ", ";
+    }
+
+    return res + "}";
+}
+
+string Cluster::to_format(size_t deep, size_t ident) const {
+    if(empty()) return "{}";
+ 
+    string res = (get_signed() == HOI_TERNARY_LOW)? "-{\n": "{\n";
+
+    vector<ObjectPtr> dejavu;
+
+    for(const ObjectPtr& o: values) {
+        auto it = find_if(dejavu.begin(), dejavu.end(), [o](const ObjectPtr& of) { return o->equals(of); });
+
+        if(it == dejavu.end()) {
+            dejavu.push_back(o);
+            res += print_ident(ident + 2UL) + std::to_string(this->count(o)) + " of ";
+            if(deep > 1)
+                res += o->to_format(deep - 1UL, ident + 2UL) + "\n";
+            else
+                res += o->to_string() + "\n";
+        }
+    }
+
+    return res + print_ident(ident) + "}";
+}
+
 int64_t Cluster::count(const ObjectPtr& value) const {
     int64_t c = 0;
 
@@ -157,9 +201,63 @@ ObjectPtr Cluster::pop() {
     return o;
 }
 
+ObjectPtr Cluster::clone() const {
+    vector<ObjectPtr> v;
+
+    for(const ObjectPtr& o: values)
+        v.push_back(o->clone());
+
+    return make_shared<Cluster>(v, negative);
+}
+
+void Cluster::opposite() {
+    negative = !negative;
+
+    for_each(
+        execution::unseq,
+        values.begin(), 
+        values.end(), 
+        [](const ObjectPtr& o) { o->opposite(); }
+    );
+}
+
+ObjectPtr Cluster::get_opposite() const {
+    ObjectPtr o = clone();
+    o->opposite();
+    return o;
+}
+
+void Cluster::add(const std::shared_ptr<Cluster>& o) {
+    if(empty()) return;
+
+    if(negative == o->negative) {
+        for(const ObjectPtr& v: o->values) {
+            this->push(v);
+        }
+    } else {
+        for(const ObjectPtr& v: o->values)
+            this->push(v->get_opposite());
+    }
+}
+
+void Cluster::sub(const std::shared_ptr<Cluster>& o) {
+    if(empty()) return;
+
+    if(negative != o->negative) {
+        for(const ObjectPtr& v: o->values)
+            this->push(v);
+    } else {
+        for(const ObjectPtr& v: o->values)
+            this->push(v->get_opposite());
+    }
+}
+
 void Value::push(Value value) {
-    if(auto cluster = dynamic_cast<Cluster*>(this->obj.get())) {
+    auto cluster = dynamic_cast<Cluster*>(this->obj.get());
+    if(cluster && !cluster->empty()) {
         cluster->push(value.obj);
+    } else if(cluster && cluster->empty()) {
+        this->obj = value.obj;
     } else { // it is a clusterTerminal
         shared_ptr<Cluster> c = make_shared<Cluster>();
         c->push(this->obj);
@@ -176,4 +274,74 @@ Value Value::pop() {
         this->obj = make_shared<Cluster>();
         return Value(res);
     }
+}
+
+void Value::add(const Value &value) {
+    if(obj->empty()) {
+        obj = value.obj;
+        return;
+    }
+
+    if(auto* m_cluster = dynamic_cast<Cluster*>(obj.get())) {
+        if(auto o_cluster = dynamic_pointer_cast<Cluster>(value.obj))
+            m_cluster->add(o_cluster);
+        else
+            m_cluster->push(value.obj);
+    } else {
+        shared_ptr<Cluster> c = make_shared<Cluster>();
+        c->push(obj);
+        this->obj = c;
+
+        if(auto o_cluster = dynamic_pointer_cast<Cluster>(value.obj))
+            c->add(o_cluster);
+        else
+            c->push(value.obj);
+    }
+}
+
+void Value::sub(const Value &value) {
+    if(obj->empty()) {
+        obj = value.obj->get_opposite();
+        return;
+    }
+
+    if(auto* m_cluster = dynamic_cast<Cluster*>(obj.get())) {
+        if(auto o_cluster = dynamic_pointer_cast<Cluster>(value.obj))
+            m_cluster->sub(o_cluster);
+        else
+            m_cluster->push(value.obj->get_opposite());
+    } else {
+        shared_ptr<Cluster> c = make_shared<Cluster>();
+        c->push(obj);
+        this->obj = c;
+
+        if(auto o_cluster = dynamic_pointer_cast<Cluster>(value.obj))
+            c->sub(o_cluster);
+        else
+            c->push(value.obj->get_opposite());
+    }
+}
+
+std::shared_ptr<ClusterTerminal> Value::get_terminal() const { return dynamic_pointer_cast<ClusterTerminal>(this->obj); }
+std::shared_ptr<Cluster> Value::get_cluster() const {
+    auto c = dynamic_pointer_cast<Cluster>(this->obj);
+
+    if(nullptr != c.get()) return c;
+
+    c = make_shared<Cluster>();
+    c->push(this->obj);
+
+    return c;
+}
+
+string Function::to_string() const {
+    string res;
+
+    for(size_t i=0UL; i<code.size(); i++) {
+        res += code[i].to_string();
+
+        if(i < code.size() - 1) res += "\n";
+    }
+
+    return res;
 }

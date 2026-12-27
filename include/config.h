@@ -1,8 +1,7 @@
 #ifndef HOI_CONFIG_H
 #define HOI_CONFIG_H
 
-#include <climits>
-#include <ostream>
+#include <limits.h>
 #include <stdint.h>
 
 #define HOI_API extern
@@ -10,6 +9,11 @@
 #define HOI_INT int64_t
 #define HOI_NUM double
 #define HOI_STATUS int
+
+#define HOI_TERNARY_NAME    "ter"
+#define HOI_INT_NAME        "int"
+#define HOI_NUM_NAME        "num"
+#define HOI_STR_NAME        "str"
 
 typedef HOI_INT hoi_int_t;
 typedef HOI_NUM hoi_num_t;
@@ -42,9 +46,16 @@ typedef enum hoi_compare_t: uint8_t {
 } hoi_compare_t;
 
 #define HOI_MODULE_MAIN "__main__"
-#define HOI_NUM_CALLMAX 255
+
+#define HOI_NUM_RANGE_MIN -5
+#define HOI_NUM_RANGE_MAX 255
+#define HOI_NUM_RANGE_SIZE 260
+
+#define HOI_MAX_CALLSTACK 255
 
 #ifdef __cplusplus
+
+#include <ostream>
 
 HOI_API const char* hoi_ternary_get_char(hoi_ternary_t ternary);
 
@@ -55,7 +66,7 @@ namespace hoihoi {
     using compare_t = hoi_compare_t;
     using status_t = hoi_status_t;
 
-    constexpr std::ostream& operator<<(std::ostream& os, ternary_t ternary) {
+    inline std::ostream& operator<<(std::ostream& os, ternary_t ternary) {
         return os << hoi_ternary_get_char(static_cast<hoi_ternary_t>(ternary));
     }
 }

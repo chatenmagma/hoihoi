@@ -1,0 +1,269 @@
+
+%skeleton "lalr1.cc"
+%require "3.8"
+
+%define api.namespace {hoihoi}
+%define api.parser.class {Parser}
+%define api.value.type variant
+%define parse.error detailed
+
+%code requires {
+    #include "compiler/ast.hh"
+    namespace hoihoi { class Lexer; }
+}
+
+%code {
+    #include "compiler/lexer.hh"
+    #include <cstdio>
+
+    static int yylex(hoihoi::Parser::semantic_type* yylval, hoihoi::Lexer& lexer) {
+        return lexer.yylex(yylval);
+    }
+}
+
+%lex-param   { hoihoi::Lexer& lexer }
+%parse-param { hoihoi::Lexer& lexer }
+%parse-param {
+    std::vector<std::unique_ptr<hoihoi::ASTNode>>& ast
+}
+
+%token <hoihoi::int_t> INTEGER
+%token <hoihoi::num_t> NUMBER
+%token <std::string> IDENTIFIER STRING
+
+%token SEMICOLON END WHILE IF ELSE THEN TBEGIN
+%token LPAREN RPAREN LBRACE RBRACE COMMA
+%token PLUS MINUS STAR SLASH
+%token ASSIGN ASSIGN_PLUS ASSIGN_MINUS ASSIGN_STAR ASSIGN_SLASH
+
+%nterm <std::vector<std::unique_ptr<hoihoi::ASTNode>>> program statements
+%nterm <std::vector<std::unique_ptr<hoihoi::ASTNode>>> args
+%nterm <std::unordered_map<std::string, std::unique_ptr<hoihoi::ASTNode>>> kwargs
+%nterm <std::unique_ptr<hoihoi::ASTNode>> stmt expr cluster call
+
+%left PLUS MINUS
+%left STAR SLASH
+
+%start program
+
+%%
+
+program:
+    statements
+    {
+        ast = std::move($1);
+    }
+;
+
+statements:
+    %empty
+    {
+        $$ = std::vector<std::unique_ptr<ASTNode>>{};
+    }
+    | statements stmt
+    {
+        $$ = std::move($1);
+        $$.push_back(std::move($2));
+    }
+;
+
+stmt:
+    IDENTIFIER ASSIGN expr SEMICOLON
+    {
+        $$ = std::make_unique<hoihoi::ASTAssign>(
+            std::move($1), std::move($3)
+        );
+    }
+    | IDENTIFIER ASSIGN_PLUS expr SEMICOLON
+    {
+        $$ = std::make_unique<hoihoi::ASTAssign>(
+            $1,
+            std::make_unique<hoihoi::ASTBinarop>(
+                hoihoi::Binarop::ADD,
+                std::make_unique<hoihoi::ASTVar>($1),
+                std::move($3)
+            )
+        );
+    }
+    | IDENTIFIER ASSIGN_MINUS expr SEMICOLON
+    {
+        $$ = std::make_unique<hoihoi::ASTAssign>(
+            $1,
+            std::make_unique<hoihoi::ASTBinarop>(
+                hoihoi::Binarop::SUB,
+                std::make_unique<hoihoi::ASTVar>($1),
+                std::move($3)
+            )
+        );
+    }
+    | IDENTIFIER ASSIGN_STAR expr SEMICOLON
+    {
+        $$ = std::make_unique<hoihoi::ASTAssign>(
+            $1,
+            std::make_unique<hoihoi::ASTBinarop>(
+                hoihoi::Binarop::MUL,
+                std::make_unique<hoihoi::ASTVar>($1),
+                std::move($3)
+            )
+        );
+    }
+    | IDENTIFIER ASSIGN_SLASH expr SEMICOLON
+    {
+        $$ = std::make_unique<hoihoi::ASTAssign>(
+            $1,
+            std::make_unique<hoihoi::ASTBinarop>(
+                hoihoi::Binarop::DIV,
+                std::make_unique<hoihoi::ASTVar>($1),
+                std::move($3)
+            )
+        );
+    }
+    | call SEMICOLON
+    {
+        $$ = std::move($1);
+    }
+    | IF expr THEN statements END
+    {
+        $$ = std::make_unique<hoihoi::ASTIf>(
+            std::move($2), std::move($4)
+        );
+    }
+    | IF expr THEN statements ELSE statements END
+    {
+        $$ = std::make_unique<hoihoi::ASTIf>(
+            std::move($2), std::move($4), std::move($6)
+        );
+    }
+    | WHILE expr TBEGIN statements END
+    {
+        $$ = std::make_unique<hoihoi::ASTWhile>(
+            std::move($2), std::move($4)
+        );
+    }
+;
+
+expr:
+    expr PLUS expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::ADD,
+            std::move($1), std::move($3)
+        );
+    }
+    | expr MINUS expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::SUB,
+            std::move($1), std::move($3)
+        );
+    }
+    | expr STAR expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::MUL,
+            std::move($1), std::move($3)
+        );
+    }
+    | expr SLASH expr
+    {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::DIV,
+            std::move($1), std::move($3)
+        );
+    }
+    | call { $$ = std::move($1); }
+    | cluster { $$ = std::move($1); }
+    | LPAREN expr RPAREN
+    {
+        $$ = std::move($2);
+    }
+    | IDENTIFIER
+    {
+        $$ = std::make_unique<hoihoi::ASTVar>(
+            std::move($1)
+        );
+    }
+    | INTEGER
+    {
+        $$ = std::make_unique<hoihoi::ASTTerminal>($1);
+    }
+    | NUMBER
+    {
+        $$ = std::make_unique<hoihoi::ASTTerminal>($1);
+    }
+    | STRING
+    {
+        $$ = std::make_unique<hoihoi::ASTTerminal>(
+            std::move($1)
+        );
+    }
+;
+
+cluster:
+    LBRACE RBRACE       { $$ = std::make_unique<hoihoi::ASTCluster>(); }
+    | LBRACE args RBRACE { $$ = std::make_unique<hoihoi::ASTCluster>(std::move($2)); }
+    ;
+
+call:
+    IDENTIFIER LPAREN RPAREN
+    {
+        $$ = std::make_unique<hoihoi::ASTCall>(
+            std::move($1),
+            std::vector<std::unique_ptr<hoihoi::ASTNode>>{}
+        );
+    }
+    | IDENTIFIER LPAREN args RPAREN
+    {
+        $$ = std::make_unique<hoihoi::ASTCall>(
+            std::move($1), std::move($3)
+        );
+    }
+    | IDENTIFIER LPAREN kwargs RPAREN
+    {
+        $$ = std::make_unique<hoihoi::ASTCall>(
+            std::move($1), std::move($3)
+        );
+    }
+    | IDENTIFIER LPAREN args COMMA kwargs RPAREN
+    {
+        $$ = std::make_unique<hoihoi::ASTCall>(
+            std::move($1), std::move($3), std::move($5)
+        );
+    }
+;
+
+args:
+    expr
+    {
+        $$ = std::vector<std::unique_ptr<ASTNode>>{};
+        $$.push_back(std::move($1));
+    }
+    | args COMMA expr
+    {
+        $$ = std::move($1);
+        $$.push_back(std::move($3));
+    }
+;
+
+kwargs:
+    IDENTIFIER ASSIGN expr
+    {
+        $$ = std::unordered_map<std::string, std::unique_ptr<ASTNode>>{};
+        $$.insert_or_assign(
+            std::move($1), std::move($3)
+        );
+    }
+    | kwargs COMMA IDENTIFIER ASSIGN expr
+    {
+        $$ = std::move($1);
+        $$.insert_or_assign(
+            std::move($3), std::move($5)
+        );
+    }
+;
+
+%%
+
+void hoihoi::Parser::error(const std::string& msg) {
+    std::fprintf(stderr, "Parsing error: %s\n", msg.c_str());
+}

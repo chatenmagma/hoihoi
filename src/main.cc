@@ -1,11 +1,25 @@
-#include "hoihoi.h"
-
-#include <iostream>
+#include "vm/module.hh"
+#include <fstream>
 
 using namespace std;
 using namespace hoihoi;
 
-int main(int argc, char** argv) {
+string open_file(const char* dir) {
+    string src;
+    ifstream file(dir);
 
-    return 0;
+    string line;
+    while(getline(file, line))
+        src += line;
+
+    file.close();
+    return src;
+}
+
+int main(int argc, char** argv) {
+    if(argc != 2) return 1;
+
+    Module module = Module();
+
+    return module.execute(open_file(argv[1]));
 }
