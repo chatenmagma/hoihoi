@@ -40,7 +40,7 @@ size_t Compiler::compile_expr(const ASTNode &node) {
     }
 
     if(auto* binarop = dynamic_cast<const ASTBinarop*>(&node)) {
-        size_t n = compile_expr(*binarop->right) + compile_expr(*binarop->left);
+        size_t n = compile_expr(*binarop->left) + compile_expr(*binarop->right);
 
         code.emplace_back(Opcode::BINAROP, static_cast<int32_t>(binarop->op));
 

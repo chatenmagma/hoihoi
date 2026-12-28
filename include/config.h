@@ -66,6 +66,8 @@ namespace hoihoi {
     using compare_t = hoi_compare_t;
     using status_t = hoi_status_t;
 
+    class Value;
+
     inline std::ostream& operator<<(std::ostream& os, ternary_t ternary) {
         return os << hoi_ternary_get_char(static_cast<hoi_ternary_t>(ternary));
     }

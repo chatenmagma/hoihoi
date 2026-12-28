@@ -1,5 +1,0 @@
-a = seq(3);
-while a begin
-    x = pop a;
-end
-print(a);

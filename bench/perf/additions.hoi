@@ -1,5 +1,0 @@
-s = {};
-a = seq(1000);
-while a begin
-    s += pop a;
-end

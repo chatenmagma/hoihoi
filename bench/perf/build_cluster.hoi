@@ -1,2 +1,0 @@
-a = seq(3000);
-print_fast({});

@@ -1,3 +1,0 @@
-a = {};
-x = pop a;
-print(a);

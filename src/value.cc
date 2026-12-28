@@ -167,8 +167,10 @@ int64_t Cluster::count(const ObjectPtr& value) const {
     int64_t c = 0;
 
     for(const ObjectPtr& o: values) {
-        if(o->equals_inside(value))
-            c += (o->get_signed() == value->get_signed())? 1: -1;
+        if(o->equals(value))
+            c += 1;
+        if(o->equals(value->get_opposite()))
+            c -= 1;
     }
 
     return c;
@@ -181,7 +183,7 @@ void Cluster::push(ObjectPtr obj) {
         this->values.push_back(obj);
     else {
         auto it = std::find_if(values.begin(), values.end(), [obj](const ObjectPtr& o) {
-            return obj->equals_inside(o);
+            return obj->equals(o->get_opposite());
         });
         *it = std::move(values.back());
         values.pop_back();

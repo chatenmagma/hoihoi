@@ -1,4 +1,0 @@
-a = seq(3000);
-while a begin
-    x = pop a;
-end
