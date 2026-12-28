@@ -1,11 +1,7 @@
-#include "compiler/ast.hh"
 #include "compiler/compiler.hh"
-#include "config.h"
-#include "value.hh"
-#include "vm/instruction.hh"
 #include "vm/module.hh"
+
 #include <cstring>
-#include <exception>
 #include <iostream>
 
 using namespace std;

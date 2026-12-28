@@ -41,6 +41,8 @@ add_executable(hoihoi
     ${BISON_Parser_OUTPUTS}
     ${FLEX_Lexer_OUTPUTS}
     src/vm/runtime.cc
+    src/terminal.cc
+    src/cluster.cc
 )
 
 target_include_directories(hoihoi PRIVATE

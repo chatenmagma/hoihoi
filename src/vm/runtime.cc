@@ -1,10 +1,6 @@
 #include "vm/runtime.hh"
-#include "config.h"
-#include "value.hh"
 #include <cmath>
 #include <iostream>
-#include <stdexcept>
-#include <vector>
 
 using namespace hoihoi;
 using namespace std;
