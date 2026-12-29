@@ -1,0 +1,23 @@
+fun helloworld() begin
+    print("Hello World! From a function");
+end
+
+helloworld(); // print inside the function
+
+fun in_debt(value) begin
+    return value - {"debt", "str", "lol"} is High;
+end
+
+print(in_debt({}));
+print(in_debt("debt"));
+
+fun recursive(n) begin
+    random_str = {"Hello", "I", "happy", "hmm"};
+
+    if n is Neutral then
+        return "Stop";
+    end
+    return recursive(n - 1) + take(random_str);
+end
+
+print(recursive({1, 1, 1, 1}));

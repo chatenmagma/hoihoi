@@ -1,10 +1,9 @@
 #pragma once
 
-#include "value.hh"
+#include "vm/instruction.hh"
+#include "config.h"
 #include <memory>
-#include <ostream>
 #include <unordered_map>
-#include <utility>
 #include <variant>
 #include <vector>
 
@@ -44,10 +43,11 @@ namespace hoihoi {
 
     struct ASTCluster final: public ASTNode {
         std::vector<std::unique_ptr<ASTNode>> values;
+        bool negative;
 
-        ASTCluster() {}
-        ASTCluster(std::vector<std::unique_ptr<ASTNode>> values):
-            values(std::move(values)) {}
+        ASTCluster(): negative(false) {}
+        ASTCluster(std::vector<std::unique_ptr<ASTNode>> values, bool negative = false):
+            values(std::move(values)), negative(negative) {}
         ~ASTCluster() override = default;
     };
 
@@ -128,8 +128,12 @@ namespace hoihoi {
         std::unordered_map<std::string, std::unique_ptr<ASTNode>> kwargs;
         std::vector<std::unique_ptr<ASTNode>> body;
 
+        ASTDef(std::string name, std::vector<std::unique_ptr<ASTNode>> body)
+            : name(std::move(name)), body(std::move(body)) {}
         ASTDef(std::string name, std::vector<std::string> args, std::vector<std::unique_ptr<ASTNode>> body)
             : name(std::move(name)), args(std::move(args)), body(std::move(body)) {}
+        ASTDef(std::string name, std::unordered_map<std::string, std::unique_ptr<ASTNode>> kwargs, std::vector<std::unique_ptr<ASTNode>> body)
+            : name(std::move(name)), kwargs(std::move(kwargs)), body(std::move(body)) {}
         ASTDef(std::string name, std::vector<std::string> args, std::unordered_map<std::string, std::unique_ptr<ASTNode>> kwargs, std::vector<std::unique_ptr<ASTNode>> body)
             : name(std::move(name)), args(std::move(args)), kwargs(std::move(kwargs)), body(std::move(body)) {}
         ~ASTDef() override = default;
@@ -147,5 +151,22 @@ namespace hoihoi {
         ASTImport(std::string name, std::vector<std::string> fields)
             : name(std::move(name)), fields(std::move(fields)), as("") {}
         ~ASTImport() override = default;
+    };
+
+    struct ASTReturn final: public ASTNode {
+        std::unique_ptr<ASTNode> value;
+
+        ASTReturn(): value(nullptr) {}
+        ASTReturn(std::unique_ptr<ASTNode> value): value(std::move(value)) {}
+        ~ASTReturn() override = default;
+    };
+
+    struct ASTGlobal final: public ASTNode {
+        std::vector<std::string> var;
+
+        ASTGlobal(std::string var) { this->var.push_back(var); }
+        ASTGlobal(std::vector<std::string> var)
+            : var(std::move(var)) {}
+        ~ASTGlobal() override = default;
     };
 }

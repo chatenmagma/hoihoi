@@ -2,6 +2,7 @@
 #include "vm/module.hh"
 
 #include <cstring>
+#include <exception>
 #include <iostream>
 
 using namespace std;
@@ -45,10 +46,10 @@ void Module::binarop(Binarop op, Value&& dst, const Value& other) {
 }
 
 status_t Module::execute(const FunctionPtr& code) {
-    Frame& f = this->call(code);
+    this->call(code, {});
 
     for(;;) {
-        Instruction& inst = f.current();
+        Instruction& inst = callstack.back().current();
 
         switch(inst.opcode) {
             case Opcode::NOPE:break;
@@ -76,55 +77,62 @@ status_t Module::execute(const FunctionPtr& code) {
                         else
                             push(Value(HOI_TERNARY_LOW));                            
                     break;
+                    case Binarop::IS:
+                        if(pop().get_signed() == pop().get_signed())
+                            push(Value(HOI_TERNARY_HIGH));
+                        else
+                            push(Value(HOI_TERNARY_LOW));
+                    break;
                     default: 
                         binarop(static_cast<Binarop>(inst.operand), pop().clone(), pop()); break;
                 }
             break;
 
-            case Opcode::JMP_ABS: f.pc += inst.operand; break;
-            case Opcode::JMP_IF_HIGH: if(pop().is_high()) f.pc += inst.operand; break;
+            case Opcode::JMP_ABS: callstack.back().pc += inst.operand; break;
+            case Opcode::JMP_IF_HIGH: if(pop().is_high()) callstack.back().pc += inst.operand; break;
 
             case Opcode::GLOBAL_LOAD:
                 try {
-                    push( get_global(f.code->co_names[inst.operand]));
+                    push( get_global(callstack.back().code->co_names[inst.operand]));
                 } catch(exception& e) {
-                    cerr << "Error from module " + name + ": unknown global name `" + f.code->co_names[inst.operand] + "`" << endl;
+                    cerr << "Error from module " + name + ": unknown global name `" + callstack.back().code->co_names[inst.operand] + "`" << endl;
                     return HOI_ERR;
                 }
             break;
             case Opcode::GLOBAL_STORE:
-                globals[f.code->co_names[inst.operand]] = pop();
+                globals[callstack.back().code->co_names[inst.operand]] = pop();
             break;
             case Opcode::LOCAL_LOAD:
-                push(f.locals[inst.operand]);
+                push(callstack.back().locals[inst.operand]);
             break;
             case Opcode::LOCAL_STORE:
-                f.locals[inst.operand] = pop();
+                callstack.back().locals[inst.operand] = pop();
             break;
 
-            case Opcode::CONST_LOAD: push(f.code->co_const[inst.operand]); break;
+            case Opcode::CONST_LOAD: push(callstack.back().code->co_const[inst.operand]); break;
             case Opcode::CONST_LOAD_NUM: push(Module::runtime.get_number_from_idx(static_cast<size_t>(inst.operand))); break;
+            case Opcode::CONST_TERNARY: push(Value(static_cast<ternary_t>(inst.operand))); break;
             case Opcode::CONST_NUM_LOW: {
-                Instruction& nInst = f.code->code[f.pc + 1UL];
+                Instruction& nInst = callstack.back().code->code[callstack.back().pc + 1UL];
 
                 uint64_t bits = (static_cast<uint64_t>(nInst.operand) << 32) | static_cast<uint32_t>(inst.operand);
                 num_t d;
                 memcpy(&d, &bits, sizeof(d));
                 push(Value(d));
 
-                f.pc += 1UL;
+                callstack.back().pc += 1UL;
             } break;
             case Opcode::CONST_NUM_HIGH:
                 cerr << "Unexpected instruction CONST_NUM_HIGH" << endl;
                 return HOI_ERR;
             break;
             case Opcode::CONST_INT_LOW: {
-                Instruction& nInst = f.code->code[f.pc + 1UL];
+                Instruction& nInst = callstack.back().code->code[callstack.back().pc + 1UL];
                 uint64_t bits = ((Opcode::CONST_INT_HIGH == nInst.opcode)?
                     (static_cast<uint64_t>(nInst.operand) << 32): 0UL) | static_cast<uint32_t>(inst.operand);
 
                 if(Opcode::CONST_INT_HIGH == nInst.opcode)
-                    f.pc += 1UL;
+                    callstack.back().pc += 1UL;
 
                 push(Value(int_t{static_cast<int_t>(bits)}));
             } break;
@@ -136,45 +144,56 @@ status_t Module::execute(const FunctionPtr& code) {
             case Opcode::CLUSTER_BUILD: {
                 Value tmp = Value();
                 
-                for(size_t i=0UL; i<inst.operand; i++) {
+                for(size_t i=0UL; i<std::abs(inst.operand); i++) {
                     tmp.push(pop());
                 }
 
                 push(tmp);
             } break;
             case Opcode::FUNCTION_BUILD: {
-                globals[pop().to_string()] = pop();
+                auto str = pop().to_string();
+                globals[str] = pop();
             } break;
 
             case Opcode::CALL: {
+                try {
+                    auto term = pop().get_terminal();
+                
                 vector<Value> args;
 
                 for(int32_t i=0UL; i < inst.operand; i++)
                     args.push_back(pop());
 
-                auto term = pop().get_terminal();
-
-                try {
-                    const auto& f = term->get<Builtin>();
-
+                if(term->is<Builtin>()) {
                     try {
-                        push(f(args));
+                        push(term->get<Builtin>()(args));
                     } catch(const exception& e) {
                         cerr << "Error from module " + name + ": The value is not a function\n" << e.what() << endl;
                         return HOI_ERR;
                     }
-                } catch(exception& e) {
+                } else if(term->is<Function>()) {
+                    try {
+                        call(term->get<FunctionPtr>(), args);
+                        callstack.back().pc -= 1UL;
+                    } catch(const exception& e) {
+                        cerr << "Error from module " + name + ": The value is not a function\n" << e.what() << endl;
+                        return HOI_ERR;
+                    }
+                } else {
                     cerr << "Error from module " + name + ": The value is not a function" << endl;
                     return HOI_ERR;
                 }
-
-                
+                }  catch(const exception& e) {
+                cerr << "Error from module " + name + ": The value is not a function\n" << e.what() << endl;
+                    return HOI_ERR;
+                }
             } break;
+
+            case Opcode::RETURN: { callback(); } break;
 
             case Opcode::HALT: return static_cast<status_t>(inst.operand);
         }
-
-        f.pc += 1UL;
+        callstack.back().pc += 1UL;
     }
     
     return HOI_ERR;

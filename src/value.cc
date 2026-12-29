@@ -40,6 +40,12 @@ Value Value::pop() {
     }
 }
 
+Value Value::take() const {
+    if(obj->is_terminal())
+        return Value(obj);
+    return static_cast<Cluster*>(obj.get())->take();
+}
+
 void Value::add(const Value &value) {
     if(obj->empty()) {
         obj = value.obj;
@@ -86,7 +92,11 @@ void Value::sub(const Value &value) {
     }
 }
 
-std::shared_ptr<ClusterTerminal> Value::get_terminal() const { return dynamic_pointer_cast<ClusterTerminal>(this->obj); }
+std::shared_ptr<ClusterTerminal> Value::get_terminal() const {
+    if(obj->is_terminal())
+        return dynamic_pointer_cast<ClusterTerminal>(this->obj);
+    throw runtime_error("Value does not contain a ClusterTerminal");
+}
 std::shared_ptr<Cluster> Value::get_cluster() const {
     auto c = dynamic_pointer_cast<Cluster>(this->obj);
 

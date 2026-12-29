@@ -27,6 +27,8 @@ namespace hoihoi {
             >
             Value(T number, bool negative = false)
                 : obj(std::make_shared<ClusterTerminal>(num_t{static_cast<num_t>(number)}, negative)) {}
+            Value(FunctionPtr function, bool negative = false)
+                : obj(std::make_shared<ClusterTerminal>(function, negative)) {}
 
             static Value make_builtin(Builtin builtin) { 
                 return Value(std::make_shared<ClusterTerminal>(std::make_shared<Builtin>(builtin), false)); 
@@ -68,6 +70,8 @@ namespace hoihoi {
 
             void push(Value value);
             Value pop();
+
+            Value take() const;
 
             inline bool is_low() const { return obj->is_low(); }
             inline bool is_neutral() const { return obj->is_neutral(); }

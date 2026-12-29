@@ -1,6 +1,7 @@
 #include "vm/runtime.hh"
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
 
 using namespace hoihoi;
 using namespace std;
@@ -88,5 +89,12 @@ void Runtime::init_main_function() {
         }
 
         return v;
+    });
+
+    this->globals["take"] = Value::make_builtin([](vector<Value> args) -> Value {
+        if(args.size() != 1UL)
+            throw underflow_error("You need one argument");
+
+        return args[0].take();
     });
 }

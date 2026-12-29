@@ -32,6 +32,7 @@ namespace hoihoi {
 
             void push(ObjectPtr obj);
             ObjectPtr pop();
+            ObjectPtr take() const;
 
             void add(const std::shared_ptr<Cluster>& value);
             void sub(const std::shared_ptr<Cluster>& value);

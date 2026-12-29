@@ -127,6 +127,15 @@ ObjectPtr Cluster::pop() {
     return o;
 }
 
+ObjectPtr Cluster::take() const {
+    static thread_local mt19937 gen{ random_device{}() };
+    
+    uniform_int_distribution<size_t> dist(0, values.size() - 1);
+    size_t pos = dist(gen);
+
+    return values[pos];
+}
+
 ObjectPtr Cluster::clone() const {
     vector<ObjectPtr> v;
 

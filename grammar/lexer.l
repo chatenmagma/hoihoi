@@ -59,9 +59,18 @@
 "begin"|"BEGIN"   { return hoihoi::Parser::token::TBEGIN; }
 "then"|"THEN"     { return hoihoi::Parser::token::THEN; }
 "while"|"WHILE"   { return hoihoi::Parser::token::WHILE; }
+"fun"|"FUN"       { return hoihoi::Parser::token::FUN; }
+"is"|"IS"         { return hoihoi::Parser::token::IS; }
+"global"|"GLOBAL" { return hoihoi::Parser::token::GLOBAL; }
 
 "pop"|"POP"       { return hoihoi::Parser::token::POP; }
 "push"|"PUSH"     { return hoihoi::Parser::token::PUSH; }
+
+"return"|"RETURN" { return hoihoi::Parser::token::RETURN; }
+
+"Low"             { yylval->emplace<hoihoi::ternary_t>(HOI_TERNARY_LOW); return hoihoi::Parser::token::LOW; }
+"Neutral"         { yylval->emplace<hoihoi::ternary_t>(HOI_TERNARY_NEUTRAL); return hoihoi::Parser::token::NEUTRAL; }
+"High"            { yylval->emplace<hoihoi::ternary_t>(HOI_TERNARY_HIGH); return hoihoi::Parser::token::HIGH; }
 
 \"([^\"\\]|\\.)*\" {
     yylval->emplace<std::string>(yytext + 1, yyleng - 2);

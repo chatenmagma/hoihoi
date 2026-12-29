@@ -17,6 +17,8 @@ namespace hoihoi {
         MUL,
         DIV,
 
+        IS,
+
         EQ,
         NE,
         CMP,
@@ -111,6 +113,8 @@ namespace hoihoi {
 
                 case Opcode::CLUSTER_BUILD:
                     return "CLUSTER_BUILD " + std::to_string(operand);
+                case Opcode::FUNCTION_BUILD:
+                    return "FUNCTION_BUILD";
 
                 case Opcode::CALL:
                     return "CALL " + std::to_string(operand);

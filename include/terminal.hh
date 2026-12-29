@@ -38,7 +38,11 @@ namespace hoihoi {
             bool equals(const ObjectPtr& other) const override;
             bool equals_inside(const ObjectPtr& other) const override;
 
-            size_t size() const override { return 1UL; }
+            size_t size() const override { 
+                if(std::holds_alternative<ternary_t>(value))
+                    return (std::get<ternary_t>(value) == HOI_TERNARY_NEUTRAL)? 0UL: 1UL;
+                return 1UL; 
+            }
 
             template<typename T>
             T& get() {
@@ -71,7 +75,7 @@ namespace hoihoi {
                     return std::holds_alternative<StringPtr>(value);
                 else if constexpr (std::is_same_v<T, Builtin>)
                     return std::holds_alternative<BuiltinPtr>(value);
-                else if constexpr (std::is_same_v<T, FunctionPtr>)
+                else if constexpr (std::is_same_v<T, Function>)
                     return std::holds_alternative<FunctionPtr>(value);
                 else
                     return std::holds_alternative<T>(value);

@@ -34,6 +34,9 @@
 
 %token <hoihoi::int_t> INTEGER "integer"
 %token <hoihoi::num_t> NUMBER "number"
+%token <hoihoi::ternary_t> LOW "Low";
+%token <hoihoi::ternary_t> NEUTRAL "Neutral";
+%token <hoihoi::ternary_t> HIGH "High";
 %token <std::string> IDENTIFIER "identifier" STRING "string"
 
 %token SEMICOLON "';'"
@@ -43,6 +46,9 @@
 %token ELSE "'else'"
 %token THEN "'then'"
 %token TBEGIN "'begin'"
+%token FUN "'fun'"
+%token IS "'is'"
+%token GLOBAL "'global'"
 %token LPAREN "'('"
 %token RPAREN "')'"
 %token LBRACE "'{'"
@@ -51,6 +57,7 @@
 %token POP "'pop'"
 %token PUSH "'push'"
 %token NOT "'not'"
+%token RETURN "'return'"
 %token EQ "'=='"
 %token NE "'!='"
 %token PLUS "'+'"
@@ -65,13 +72,16 @@
 
 %nterm <std::vector<std::unique_ptr<hoihoi::ASTNode>>> program statements
 %nterm <std::vector<std::unique_ptr<hoihoi::ASTNode>>> args
+%nterm <std::vector<std::string>> args_def
 %nterm <std::unordered_map<std::string, std::unique_ptr<hoihoi::ASTNode>>> kwargs
 %nterm <std::unique_ptr<hoihoi::ASTNode>> stmt expr cluster call
 
-%left NOT EQ NE
+%left NOT EQ NE IS
 %left PLUS MINUS
 %left STAR SLASH
 %left POP PUSH
+
+%precedence UMINUS
 
 %start program
 
@@ -169,6 +179,22 @@ stmt:
             std::move($2), std::move($4)
         );
     }
+    | FUN IDENTIFIER LPAREN RPAREN TBEGIN statements END
+    {
+        $$ = std::make_unique<hoihoi::ASTDef>(
+            std::move($2), std::move($6)
+        );
+    }
+    | FUN IDENTIFIER LPAREN args_def RPAREN TBEGIN statements END
+    {
+        $$ = std::make_unique<hoihoi::ASTDef>(
+            std::move($2), std::move($4), std::move($7)
+        );
+    }
+    | GLOBAL args_def SEMICOLON { $$ = std::make_unique<hoihoi::ASTGlobal>(std::move($2)); }
+    | RETURN SEMICOLON { $$ = std::make_unique<hoihoi::ASTReturn>(); }
+    | RETURN expr SEMICOLON { $$ = std::make_unique<hoihoi::ASTReturn>(std::move($2)); }
+    ;
 ;
 
 expr:
@@ -216,6 +242,12 @@ expr:
             std::move($1), std::move($3)
         );
     }
+    | expr IS expr {
+        $$ = std::make_unique<hoihoi::ASTBinarop>(
+            hoihoi::Binarop::IS,
+            std::move($1), std::move($3)
+        );
+    }
     | NOT expr  { $$ = std::make_unique<hoihoi::ASTUnarop>(hoihoi::Unarop::NOT, std::move($2)); }
     | POP expr  { $$ = std::make_unique<hoihoi::ASTUnarop>(hoihoi::Unarop::POP, std::move($2)); }
     | expr PUSH expr
@@ -231,6 +263,9 @@ expr:
     {
         $$ = std::move($2);
     }
+    | LOW { $$ = std::make_unique<hoihoi::ASTTerminal>($1); }
+    | NEUTRAL { $$ = std::make_unique<hoihoi::ASTTerminal>($1); }
+    | HIGH { $$ = std::make_unique<hoihoi::ASTTerminal>($1); }
     | IDENTIFIER
     {
         $$ = std::make_unique<hoihoi::ASTVar>(
@@ -256,6 +291,7 @@ expr:
 cluster:
     LBRACE RBRACE       { $$ = std::make_unique<hoihoi::ASTCluster>(); }
     | LBRACE args RBRACE { $$ = std::make_unique<hoihoi::ASTCluster>(std::move($2)); }
+    | MINUS LBRACE args RBRACE %prec UMINUS { $$ = std::make_unique<hoihoi::ASTCluster>(std::move($3), true); }
     ;
 
 call:
@@ -285,6 +321,19 @@ call:
         );
     }
 ;
+
+args_def:
+    IDENTIFIER
+    {
+        $$ = std::vector<std::string>{};
+        $$.push_back(std::move($1));
+    }
+    | args_def COMMA IDENTIFIER
+    {
+        $$ = std::move($1);
+        $$.push_back(std::move($3));
+    }
+    ;
 
 args:
     expr

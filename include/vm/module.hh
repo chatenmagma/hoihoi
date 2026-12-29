@@ -18,6 +18,12 @@ namespace hoihoi {
 
         Frame(FunctionPtr code)
             : code(code), pc(0UL) { locals.resize(code->n_locals); }
+        Frame(FunctionPtr code, std::vector<Value> args)
+            : code(code), pc(0UL) {
+                locals.resize(code->n_locals);
+                for(size_t i=0UL; i<args.size(); i++)
+                    locals[i] = args[i];
+            }
         ~Frame() = default;
     };
 
@@ -46,10 +52,11 @@ namespace hoihoi {
             }
 
             inline Frame& current() noexcept { return callstack.back(); }
-            inline Frame& call(FunctionPtr code) {
+            inline Frame& call(FunctionPtr code, std::vector<Value> args) {
                 if(callstack.size() >= max_callstack) 
                     throw std::overflow_error("Stack overflow: you are limited to " + std::to_string(max_callstack) + " calls");
-                return callstack.emplace_back(code); }
+                return callstack.emplace_back(code, args); 
+            }
             inline Frame& callback() { callstack.pop_back(); return callstack.back(); }
 
             void push(const Value& value) { stack.push_back(value); }

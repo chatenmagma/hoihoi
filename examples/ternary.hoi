@@ -1,0 +1,21 @@
+if High == High then
+    print("good, High == High");
+end
+
+if {1, 2} is High then
+    print("good, {1, 2} is High");
+end
+
+if {} is Neutral then
+    print("good, {} is Neutral");
+end
+
+if -{1, 2, 3} is Low then
+    print("good, -{1, 2, 3} is Low");
+end
+
+if {1, 2} == High then
+    print("Impossible");
+else
+    print("good because {1, 2} is a cluster and High is a terminate, then they are not equal.");
+end
